@@ -90,6 +90,10 @@ export interface Dictionary {
       defaultChip: string;
       saveQtyButton: string;
       estimatedAmountLabel: string;
+      searchPlaceholder: string;
+      noSearchResultsTitle: string;
+      noSearchResultsBody: string;
+      clearSearch: string;
     };
     customers: {
       title: string;
@@ -266,6 +270,10 @@ export const dictionaries: Record<Locale, Dictionary> = {
         defaultChip: "Default",
         saveQtyButton: "Update Quantity",
         estimatedAmountLabel: "Amount",
+        searchPlaceholder: "Search customer by name, phone or lane...",
+        noSearchResultsTitle: "No matching customers",
+        noSearchResultsBody: "Try another name, phone number, or clear your search.",
+        clearSearch: "Clear Search",
       },
       customers: {
         title: "Customers",
@@ -442,6 +450,10 @@ export const dictionaries: Record<Locale, Dictionary> = {
         defaultChip: "डिफ़ॉल्ट",
         saveQtyButton: "मात्रा अपडेट करें",
         estimatedAmountLabel: "राशि",
+        searchPlaceholder: "नाम, फोन या पते से ग्राहक खोजें...",
+        noSearchResultsTitle: "कोई ग्राहक नहीं मिला",
+        noSearchResultsBody: "दूसरा नाम या नंबर खोजें, या खोज साफ़ करें।",
+        clearSearch: "खोज साफ़ करें",
       },
       customers: {
         title: "ग्राहक",
@@ -617,6 +629,10 @@ export const dictionaries: Record<Locale, Dictionary> = {
         defaultChip: "डीफॉल्ट",
         saveQtyButton: "प्रमाण अपडेट करा",
         estimatedAmountLabel: "रक्कम",
+        searchPlaceholder: "नाव, नंबर किंवा पत्त्याने ग्राहक शोधा...",
+        noSearchResultsTitle: "ग्राहक सापडले नाहीत",
+        noSearchResultsBody: "दुसरे नाव किंवा नंबर शोधा, किंवा शोध रिकामा करा.",
+        clearSearch: "शोध रिकामा करा",
       },
       customers: {
         title: "ग्राहक",
