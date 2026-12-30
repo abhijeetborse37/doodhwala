@@ -18,6 +18,7 @@ import {
   Moon,
   Pencil,
   Plus,
+  Search,
   Sun,
   X,
 } from "lucide-react";
@@ -30,6 +31,7 @@ import { QuantityEditorDrawer } from "@/components/today/quantity-editor-drawer"
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DateNavigator } from "@/components/ui/date-navigator";
+import { Input } from "@/components/ui/input";
 import { PaginationBar } from "@/components/ui/pagination-bar";
 import { ToastBanner, useToast } from "@/components/ui/toast-banner";
 import { shiftDateString } from "@/lib/date";
@@ -115,6 +117,7 @@ export function TodayDeliveryView({
   } | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [search, setSearch] = useState("");
   const [editingItem, setEditingItem] = useState<DeliveryRowItem | null>(null);
   const [editorKey, setEditorKey] = useState(0);
   const { toast, showToast, dismissToast } = useToast();
@@ -167,12 +170,23 @@ export function TodayDeliveryView({
     };
   }, [optimisticItems]);
 
-  const totalPages = Math.max(1, Math.ceil(optimisticItems.length / pageSize));
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return optimisticItems;
+    return optimisticItems.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        item.phone.includes(q) ||
+        (item.address?.toLowerCase().includes(q) ?? false)
+    );
+  }, [optimisticItems, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const paginatedItems = useMemo(() => {
     const start = (safePage - 1) * pageSize;
-    return optimisticItems.slice(start, start + pageSize);
-  }, [optimisticItems, safePage, pageSize]);
+    return filteredItems.slice(start, start + pageSize);
+  }, [filteredItems, safePage, pageSize]);
 
   function handleMarkDelivery(
     item: DeliveryRowItem,
@@ -324,6 +338,38 @@ export function TodayDeliveryView({
         </Button>
       ) : null}
 
+      {/* Search Bar */}
+      {optimisticItems.length > 0 ? (
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="text"
+            inputMode="search"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder={t.pages.today.searchPlaceholder}
+            aria-label={t.pages.today.searchPlaceholder}
+            className={cn("pl-11", search && "pr-12")}
+          />
+          {search ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setPage(1);
+              }}
+              aria-label={t.pages.today.clearSearch}
+              className="absolute top-1/2 right-1.5 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Delivery List */}
       <div
         className={cn(
@@ -349,6 +395,31 @@ export function TodayDeliveryView({
             >
               {t.pages.today.addCustomersCta}
             </Link>
+          </CardContent>
+        </Card>
+      ) : filteredItems.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center py-10 text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+              <Search className="h-6 w-6" />
+            </div>
+            <h2 className="text-lg font-extrabold text-foreground">
+              {t.pages.today.noSearchResultsTitle}
+            </h2>
+            <p className="mt-1 max-w-xs text-sm font-medium text-muted-foreground">
+              {t.pages.today.noSearchResultsBody}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setSearch("");
+                setPage(1);
+              }}
+              className="mt-4"
+            >
+              {t.pages.today.clearSearch}
+            </Button>
           </CardContent>
         </Card>
       ) : (
@@ -495,7 +566,7 @@ export function TodayDeliveryView({
           })}
 
           <PaginationBar
-            totalItems={optimisticItems.length}
+            totalItems={filteredItems.length}
             pageSize={pageSize}
             currentPage={safePage}
             onPageChange={setPage}
