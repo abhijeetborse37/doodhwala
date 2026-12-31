@@ -3,12 +3,23 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { APIError } from "better-auth/api";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { loginSchema, signUpSchema } from "@/lib/validations/auth";
 
 export interface AuthActionState {
   error?: string;
   fieldErrors?: Record<string, string[]>;
+}
+
+function formatActionError(err: unknown) {
+  if (!(err instanceof Error)) {
+    return err;
+  }
+  const cause =
+    err.cause instanceof Error
+      ? { name: err.cause.name, message: err.cause.message }
+      : err.cause;
+  return { name: err.name, message: err.message, cause };
 }
 
 export async function signInAction(
@@ -28,7 +39,7 @@ export async function signInAction(
   }
 
   try {
-    await auth.api.signInEmail({
+    await getAuth().api.signInEmail({
       body: {
         email: parsed.data.email,
         password: parsed.data.password,
@@ -39,7 +50,7 @@ export async function signInAction(
     if (err instanceof APIError) {
       return { error: err.message || "Invalid email or password." };
     }
-    console.error("[signInAction] Unexpected error:", err);
+    console.error("[signInAction] Unexpected error:", formatActionError(err));
     return { error: "Unable to sign in right now. Please try again." };
   }
 
@@ -66,7 +77,7 @@ export async function signUpAction(
   }
 
   try {
-    await auth.api.signUpEmail({
+    await getAuth().api.signUpEmail({
       body: {
         name: parsed.data.name,
         email: parsed.data.email,
@@ -80,7 +91,7 @@ export async function signUpAction(
     if (err instanceof APIError) {
       return { error: err.message || "Could not create your account." };
     }
-    console.error("[signUpAction] Unexpected error:", err);
+    console.error("[signUpAction] Unexpected error:", formatActionError(err));
     return { error: "Unable to create account right now. Please try again." };
   }
 
@@ -88,7 +99,7 @@ export async function signUpAction(
 }
 
 export async function signOutAction(): Promise<void> {
-  await auth.api.signOut({
+  await getAuth().api.signOut({
     headers: await headers(),
   });
   redirect("/login");
