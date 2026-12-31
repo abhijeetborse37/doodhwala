@@ -2,7 +2,9 @@ import os from "node:os";
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
-if (process.env.NODE_ENV === "development") {
+const isDev = process.env.NODE_ENV === "development";
+
+if (isDev) {
   initOpenNextCloudflareForDev();
 }
 
@@ -20,30 +22,30 @@ function getLocalLanHosts(): string[] {
 }
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
-  allowedDevOrigins: [
-    ...getLocalLanHosts(),
-    "192.168.*.*",
-    "10.*.*.*",
-    "*.trycloudflare.com",
-    "*.ngrok-free.app",
-    "*.ngrok.io",
-  ],
-  experimental: {
-    serverActions: {
-      allowedOrigins: [
-        "localhost:3000",
-        "127.0.0.1:3000",
-        ...getLocalLanHosts().map((host) => `${host}:3000`),
-        "192.168.*.*:3000",
-        "10.*.*.*:3000",
-        "*.trycloudflare.com",
-        "*.ngrok-free.app",
-        "*.ngrok.io",
-      ],
-    },
-  },
+  ...(isDev
+    ? {
+        allowedDevOrigins: [
+          ...getLocalLanHosts(),
+          "192.168.*.*",
+          "10.*.*.*",
+          "*.trycloudflare.com",
+          "*.ngrok-free.app",
+          "*.ngrok.io",
+        ],
+        experimental: {
+          serverActions: {
+            allowedOrigins: [
+              "localhost:3000",
+              "127.0.0.1:3000",
+              ...getLocalLanHosts().map((host) => `${host}:3000`),
+              "*.trycloudflare.com",
+              "*.ngrok-free.app",
+              "*.ngrok.io",
+            ],
+          },
+        },
+      }
+    : {}),
   images: {
     unoptimized: true,
   },
