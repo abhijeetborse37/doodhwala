@@ -1,11 +1,11 @@
 import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth, type AuthSession } from "@/lib/auth";
+import { getAuth, type AuthSession } from "@/lib/auth";
 
 export async function getOptionalSession(): Promise<AuthSession | null> {
   try {
-    return await auth.api.getSession({
+    return await getAuth().api.getSession({
       headers: await headers(),
     });
   } catch (error) {
