@@ -4,11 +4,22 @@ import { nextCookies } from "better-auth/next-js";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 
+const rawBaseUrl = process.env.BETTER_AUTH_URL?.trim();
+const normalizedBaseUrl = rawBaseUrl
+  ? rawBaseUrl.startsWith("http://") || rawBaseUrl.startsWith("https://")
+    ? rawBaseUrl.replace(/\/+$/, "")
+    : `https://${rawBaseUrl.replace(/\/+$/, "")}`
+  : undefined;
+
 const authSecret =
-  process.env.BETTER_AUTH_SECRET ??
+  process.env.BETTER_AUTH_SECRET?.trim() ||
   (process.env.NEXT_PHASE === "phase-production-build"
     ? "build-time-placeholder-secret-not-for-runtime-use-32"
     : undefined);
+
+if (!authSecret && process.env.NEXT_PHASE !== "phase-production-build") {
+  console.error("[auth] BETTER_AUTH_SECRET is missing in runtime environment.");
+}
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -16,10 +27,10 @@ export const auth = betterAuth({
     schema,
   }),
   secret: authSecret,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: normalizedBaseUrl,
   trustedOrigins: (request) => {
     const origins: Array<string | null | undefined> = [
-      process.env.BETTER_AUTH_URL,
+      normalizedBaseUrl,
       "http://localhost:3000",
       "http://127.0.0.1:3000",
     ];

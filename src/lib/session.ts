@@ -4,9 +4,20 @@ import { redirect } from "next/navigation";
 import { auth, type AuthSession } from "@/lib/auth";
 
 export async function getOptionalSession(): Promise<AuthSession | null> {
-  return auth.api.getSession({
-    headers: await headers(),
-  });
+  try {
+    return await auth.api.getSession({
+      headers: await headers(),
+    });
+  } catch (error) {
+    const digest =
+      error && typeof error === "object" && "digest" in error
+        ? String(error.digest)
+        : "";
+    if (digest !== "DYNAMIC_SERVER_USAGE") {
+      console.error("[getOptionalSession] Failed:", error);
+    }
+    throw error;
+  }
 }
 
 export async function requireSession(): Promise<AuthSession> {
