@@ -6,6 +6,13 @@ const connectionString =
   process.env.DATABASE_URL ??
   "postgresql://missing-database-url:invalid@localhost:5432/missing";
 
+const isLocalDb =
+  connectionString.includes("localhost") ||
+  connectionString.includes("127.0.0.1");
+
+const isCloudflareWorker =
+  typeof globalThis !== "undefined" && "Cloudflare" in globalThis;
+
 const globalForDb = globalThis as unknown as {
   postgresClient: ReturnType<typeof postgres> | undefined;
 };
@@ -18,8 +25,9 @@ const client =
   globalForDb.postgresClient ??
   postgres(connectionString, {
     prepare: false,
-    max: 5,
-    idle_timeout: 20,
+    ssl: isLocalDb ? false : "require",
+    max: isCloudflareWorker ? 3 : 5,
+    idle_timeout: isCloudflareWorker ? 2 : 20,
     connect_timeout: 10,
   });
 
