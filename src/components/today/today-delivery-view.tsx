@@ -210,18 +210,25 @@ export function TodayDeliveryView({
         status: nextStatus,
       });
 
-      const result = await upsertDeliveryAction({
-        customerId: item.customerId,
-        deliveryDate: selectedDate,
-        shift: selectedShift,
-        quantity: nextStatus === "absent" ? 0 : clampedQty,
-        status: nextStatus,
-      });
+      try {
+        const result = await upsertDeliveryAction({
+          customerId: item.customerId,
+          deliveryDate: selectedDate,
+          shift: selectedShift,
+          quantity: nextStatus === "absent" ? 0 : clampedQty,
+          status: nextStatus,
+        });
 
-      if (!result.ok) {
+        if (!result.ok) {
+          showToast(
+            "error",
+            result.error ?? "Failed to update delivery. Reverted."
+          );
+        }
+      } catch {
         showToast(
           "error",
-          result.error ?? "Failed to update delivery. Reverted."
+          "Could not save delivery. Please check your connection and try again."
         );
       }
     });
@@ -234,18 +241,25 @@ export function TodayDeliveryView({
     startTransition(async () => {
       applyOptimistic({ type: "mark_all_remaining" });
 
-      const result = await markAllRemainingDeliveredAction({
-        deliveryDate: selectedDate,
-        shift: selectedShift,
-      });
+      try {
+        const result = await markAllRemainingDeliveredAction({
+          deliveryDate: selectedDate,
+          shift: selectedShift,
+        });
 
-      setIsMarkingAll(false);
-
-      if (!result.ok) {
+        if (!result.ok) {
+          showToast(
+            "error",
+            result.error ?? "Could not mark remaining deliveries."
+          );
+        }
+      } catch {
         showToast(
           "error",
-          result.error ?? "Could not mark remaining deliveries."
+          "Could not mark remaining deliveries. Please try again."
         );
+      } finally {
+        setIsMarkingAll(false);
       }
     });
   }
@@ -462,17 +476,29 @@ export function TodayDeliveryView({
                       </p>
                     </div>
 
-                    <span
-                      className={cn(
-                        "shrink-0 rounded-lg px-2.5 py-1 text-xs font-extrabold uppercase tracking-wide",
-                        isDelivered && "bg-primary text-primary-foreground",
-                        isAbsent && "bg-destructive text-destructive-foreground",
-                        isExtra && "bg-amber-600 text-white",
-                        isPending && "bg-secondary text-secondary-foreground"
-                      )}
-                    >
-                      {statusLabel}
-                    </span>
+                    {isPending ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleMarkDelivery(item, item.defaultQty, "delivered")
+                        }
+                        aria-label={`${t.pages.today.deliveredAction} ${item.name}`}
+                        className="shrink-0 rounded-lg bg-secondary px-2.5 py-1 text-xs font-extrabold uppercase tracking-wide text-secondary-foreground hover:bg-primary hover:text-primary-foreground active:scale-95 cursor-pointer"
+                      >
+                        {statusLabel}
+                      </button>
+                    ) : (
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-lg px-2.5 py-1 text-xs font-extrabold uppercase tracking-wide",
+                          isDelivered && "bg-primary text-primary-foreground",
+                          isAbsent && "bg-destructive text-destructive-foreground",
+                          isExtra && "bg-amber-600 text-white"
+                        )}
+                      >
+                        {statusLabel}
+                      </span>
+                    )}
                   </div>
 
                   {/* Stepper + 1-Tap Actions */}

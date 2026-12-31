@@ -19,11 +19,6 @@ export async function upsertDeliveryAction(input: {
   quantity: number;
   status: "delivered" | "absent" | "extra";
 }): Promise<ActionResult> {
-  const session = await getOptionalSession();
-  if (!session) {
-    return { ok: false, error: "Session expired. Please sign in again." };
-  }
-
   const parsed = upsertDeliverySchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Invalid delivery update." };
@@ -35,6 +30,10 @@ export async function upsertDeliveryAction(input: {
     normalizedQty === 0 ? "absent" : parsed.data.status;
 
   try {
+    const session = await getOptionalSession();
+    if (!session) {
+      return { ok: false, error: "Session expired. Please sign in again." };
+    }
     const [milkmanRow] = await db
       .select({
         defaultCowRate: user.defaultCowRate,
@@ -103,6 +102,7 @@ export async function upsertDeliveryAction(input: {
       });
 
     revalidatePath("/today");
+    revalidatePath("/bills");
     return { ok: true };
   } catch (error) {
     console.error("[upsertDeliveryAction] Failed:", error);
@@ -117,11 +117,6 @@ export async function markAllRemainingDeliveredAction(input: {
   deliveryDate: string;
   shift: "morning" | "evening";
 }): Promise<ActionResult<{ count: number }>> {
-  const session = await getOptionalSession();
-  if (!session) {
-    return { ok: false, error: "Session expired. Please sign in again." };
-  }
-
   const parsed = markAllRemainingSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "Invalid date or shift." };
@@ -130,6 +125,10 @@ export async function markAllRemainingDeliveredAction(input: {
   const { deliveryDate, shift } = parsed.data;
 
   try {
+    const session = await getOptionalSession();
+    if (!session) {
+      return { ok: false, error: "Session expired. Please sign in again." };
+    }
     const [milkmanRow] = await db
       .select({
         defaultCowRate: user.defaultCowRate,
@@ -215,6 +214,7 @@ export async function markAllRemainingDeliveredAction(input: {
       });
 
     revalidatePath("/today");
+    revalidatePath("/bills");
     return { ok: true, data: { count: rowsToInsert.length } };
   } catch (error) {
     console.error("[markAllRemainingDeliveredAction] Failed:", error);
