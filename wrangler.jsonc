@@ -18,7 +18,8 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "b05b2ac5774e405ebf59dd7b3e0cbee0"
+      "id": "b05b2ac5774e405ebf59dd7b3e0cbee0",
+      "localConnectionString": "postgresql://postgres:postgres@localhost:5432/postgres"
     }
   ],
   "observability": {
